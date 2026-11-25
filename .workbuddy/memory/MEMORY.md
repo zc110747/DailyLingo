@@ -102,11 +102,11 @@ WAV 由 **EnglishAudio**（Piper+ONNX，离线）生成，**工具在 PATH，不
   进度镜像成 `dailylingo-progress.json`（Android 写 LF，Windows .NET 9 默认 CRLF）。
   ⚠️ Android：`WindowInsetsController` 要在 `setContentView` 之后取；隐藏 WebView 用 **GONE**。
 
-## 已验证（2026-11-20，135 篇）
-`build.py` **135 篇 / 6 Chapter（0001–0125 五章各满 25 篇 + 0126–0150 共 10 篇）/ 0 警告**；
-`validate.py` **PASS 6333**；`pytest -q` **806 passed**（test_timeline 293 例，content_links 272 例）；
-136 个 HTML + 135 WAV + md 405 条链接（HTML 链接 1896 条 0 坏），本地 HTTP **282 条路径全 200**；
-全量重建冷 11.61 s / 时间轴缓存命中 0.89 s；`watch.py --once` 12432 ms。
+## 已验证（2026-11-25，140 篇）
+`build.py` **140 篇 / 6 Chapter（0001–0125 五章各满 25 篇 + 0126–0150 共 15 篇）/ 0 警告**；
+`validate.py` **PASS 6588**；`pytest -q` **826 passed**（test_timeline 303 例，content_links 282 例）；
+141 个 HTML + 140 WAV + md 420 条链接（HTML 链接 1966 条 0 坏），本地 HTTP **292 条路径全 200**；
+全量重建冷 12.10 s / 时间轴缓存命中 0.87 s；`watch.py --once` 12929 ms。
 ⚠️ 耗时随篇数线性涨（90 篇时是 2.92/1.18 s），README 两个数字要跟着实测更新。
 ⚠️ **`validate.py && pytest` 用 `&&` 串一条命令会被沙箱 SIGTERM**（validate 先跑 ~10 s，
 pytest 再要 54 s，合计超阈值）；两者分两次调用、各自 timeout 600000 就正常。
