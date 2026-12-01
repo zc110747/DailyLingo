@@ -12,7 +12,7 @@ committed as-is and served straight from GitHub Pages.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](#quick-start)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-success.svg)](#quick-start)
-[![Tests: 866 passed](https://img.shields.io/badge/tests-866%20passed-success.svg)](#verification-results)
+[![Tests: 868 passed](https://img.shields.io/badge/tests-868%20passed-success.svg)](#verification-results)
 [![Deploy: GitHub Pages](https://img.shields.io/badge/deploy-GitHub%20Pages-222.svg)](#deployment-to-github-pages)
 
 **Live site:** <https://zc110747.github.io/DailyLingo/>
@@ -74,14 +74,14 @@ committed as-is and served straight from GitHub Pages.
 - **Back to the catalogue from the top-left** — every article page starts with a `返回目录` pill in
   the top-left corner (above the number and title), so leaving a page never requires scrolling to
   the bottom navigation. It is a real `<a href="../index.html">` with an `aria-label`, keyboard
-  focusable, and it is deliberately not sticky: the player already pins itself to the top edge.
+  focusable, and it is deliberately not sticky: nothing on the article page pins itself to the top edge.
 - **Real audio, not a mock** — an HTML5 Audio player wired to the actual WAV file. Play/pause,
-  elapsed time, duration, live progress, click-to-seek, drag-to-seek, `0.75x` / `1x` / `1.25x`
+  elapsed time, duration, live progress, click-to-seek (one click, no dragging), `0.75x` / `1x` / `1.25x`
   speed, volume, loading/finished/error states — every indicator is driven by real playback events.
 - **Play first, then read** — the player sits directly under the `Article` heading and **above the
-  body text**, separated from it by a thin divider with breathing room on both sides, and sticks
-  to the top of the viewport while you scroll, so you can start the audio and then read along
-  without ever scrolling back to the controls.
+  body text**, separated from it by a thin divider with breathing room on both sides. It stays put
+  where the article starts and scrolls away with the page: no sticky bar, because jumping back and
+  forth is done by clicking a sentence in the body (see below).
 - **Read-along highlight** — the sentence being spoken is bolded and tinted, following playback
   through seeks, speed changes and rewinds; clicking any sentence plays from that sentence. The
   timings are inferred from the WAV at build time (the TTS tool emits none), so this needs no
@@ -464,9 +464,9 @@ Finishing an article no longer requires going back to the homepage:
   be graded correct. Meeting one of them changes nothing but the status line.
 - **What counts as "listened".** `audio-player.js` accumulates *media* seconds from `timeupdate`
   ticks and reports the ratio through a `dailylingo:listen` event. Any single step larger than
-  1.5 s is discarded, because `timeupdate` fires roughly four times a second — a drag or a
-  sentence jump would otherwise credit the whole skipped span and let you "finish" an article by
-  dragging the handle to the end. Accumulating media time (not wall-clock) also means 0.75x and
+  1.5 s is discarded, because `timeupdate` fires roughly four times a second — a click on the
+  progress bar or a sentence jump would otherwise credit the whole skipped span and let you "finish"
+  an article by tapping near the end. Accumulating media time (not wall-clock) also means 0.75x and
   1.25x playback are judged exactly like 1x.
 - **What counts as "all correct".** `main.js` derives it from the graded state (`is-correct` on
   every `.question`) and broadcasts a `dailylingo:quiz` snapshot after every check, reset or option
@@ -563,10 +563,10 @@ Rendered in a fixed order, all articles sharing the same template, CSS and JavaS
 | 5 | **Continue** | Back to the index, previous article, next article (showing the real number and title of the target) |
 
 - Question IDs are unique per page (`Q1`, `Q2`, …) and answers are bound to questions through them.
-- The player is placed **above the body text** and is `position: sticky` while the article scrolls,
-  so the progress bar and the speed controls stay reachable during reading. Removing the
-  `.section-article .player` rule in `assets/css/style.css` turns the sticky behaviour off without
-  affecting anything else.
+- The player is placed **above the body text** and keeps its position at the start of the article —
+  it is **not** sticky, so it scrolls away with the text. Jumping around the audio is done by
+  clicking a sentence in the body, which is more precise than scrubbing anyway. Re-enabling a pinned
+  player is a one-line change to the `.section-article .player` rule in `assets/css/style.css`.
 - The grading key is embedded in the page's `#quiz-data` and is generated **from the same data** as
   the Answers section, so editing an answer and rebuilding keeps both in sync automatically.
 - The first article renders no previous link and the last renders no next link — the text
@@ -583,7 +583,7 @@ actual playback** — there is no simulated progress bar and no faked play state
 
 - Play / pause
 - Elapsed time, total duration, live progress
-- Click the progress bar to seek; press and drag to scrub (Pointer Events, so touch works)
+- Click the progress bar to jump (a single click — no dragging); click any sentence to play from it
 - Keyboard control of the progress bar: `←` / `→` 5 s (`Shift` 10 s), `Home` / `End`,
   `Space` / `Enter` to toggle playback
 - `0.75x` / `1x` / `1.25x` playback rate
@@ -600,7 +600,7 @@ aborting the other pages.
 ### Read-Along Highlight
 
 While the audio plays, the sentence being spoken is **bolded and tinted**, and it follows playback.
-Seeking works the same way as before — dragging the progress bar, `←` / `→`, `Home` / `End`, or
+Seeking works the same way as before — clicking the progress bar, `←` / `→`, `Home` / `End`, or
 clicking a sentence — and the highlight re-syncs immediately, so there is never a stale highlight
 sitting on the previous sentence after a jump.
 
@@ -770,8 +770,8 @@ Then open:
 - Example article — <http://localhost:8000/src/0001.A_New_Hobby.html>
 
 > `python -m http.server` does **not** support HTTP Range requests (the deployed GitHub Pages does).
-> The browser therefore downloads the whole WAV before playing, so scrubbing feels slightly
-> different locally. Functionality itself is unaffected.
+> The browser therefore downloads the whole WAV before playing, so jumping to mid-file feels
+> slightly different locally. Functionality itself is unaffected.
 
 ---
 
@@ -941,7 +941,7 @@ every title under its Chapter. The CLI output is currently in Chinese; the forma
 
 ```text
 $ python scripts/validate.py
-结果：PASS 7098 / FAIL 0 / WARN 0
+结果：PASS 7100 / FAIL 0 / WARN 0
 ```
 
 Covers: article data; number uniqueness, ascending order and **site-wide title uniqueness**
@@ -980,7 +980,7 @@ network calls**; **both reading toggles in the settings panel — *loop after fi
 
 ```text
 $ pytest -q
-866 passed in 55.7s
+868 passed in 61.9s
 ```
 
 | File | Cases | Coverage |
@@ -992,7 +992,7 @@ $ pytest -q
 | `tests/test_timeline.py` | 323 | `scripts/timeline.py`: sentence splitting (abbreviations such as `Mrs.`, terminators inside quotes, an attribution after a quote merged back, a long following sentence *not* merged), lossless splitting verified against **every paragraph of every article**, syllable estimation, silence detection on synthesised WAVs, the DP picking the pause closest to the syllable ratio, falling back to a grid when there is no pause at all, timeline covering the whole file, monotonic contiguous windows, graceful empty results for 8-bit / missing audio, consistency against the real articles and real WAVs, and the build emitting `data-start` / `data-end` (or plain paragraphs when audio is absent) |
 | `tests/test_content_links.py` | 302 | Every `## Continue` block in the Markdown sources: each relative link resolves on disk, previous/next equal the **number-adjacent** article even when it sits in another Chapter folder, first `previous` and last `next` point back to the homepage, and the `0025` ↔ `0026` boundary (which crosses `0001-0025/` → `0026-0050/`) is checked explicitly |
 | `tests/test_fix_content.py` | 16 | `scripts/fix_content.py`: slug rules (apostrophes dropped, punctuation removed, spaces → underscores), **every real article's filename already equals `slugify(title)`**, placeholder names renamed, links recomputed across Chapter folders, rerunning is a no-op, `--check` reports without touching files, duplicate numbers and a missing `# Title` are rejected |
-| `tests/test_player_dom.py` | 13 | Drives the generated article page in **jsdom** with a stand-in `Audio`: nothing highlighted before playback, highlight follows `currentTime` (0 / 2 / 4 s → sentences 0 / 1 / 2), clicking a sentence seeks to its start and starts playing, clicking while text is selected does nothing, rewinding moves the highlight back, exactly one sentence active. Skipped automatically when jsdom is not installed |
+| `tests/test_player_dom.py` | 15 | Drives the generated article page in **jsdom** with a stand-in `Audio`: nothing highlighted before playback, highlight follows `currentTime` (0 / 2 / 4 s → sentences 0 / 1 / 2), clicking a sentence seeks to its start and starts playing, clicking while text is selected does nothing, rewinding moves the highlight back, **clicking the progress bar seeks to that ratio while a `pointerdown`/`pointermove`/`pointerup` sequence changes nothing (dragging is deliberately gone)**, exactly one sentence active. Skipped automatically when jsdom is not installed |
 | `tests/test_tts.py` | 15 | `scripts/tts.py`: speaker labels stripped from `## Article` **only** (a `**Question 1:**` label survives; a lowercase, over-long or colon-free line is not touched), idempotent, label-free articles passed through byte-identically, the tool-lookup order, `.cmd` wrapped in `cmd /c`, and — via a fake TTS that records what it was actually fed — the guarantee that the text handed to the tool has no names while the WAV still lands under the original file name. Plus `build.py` keeping the label on the page while the syllable prior uses the stripped text, with a whole-article fallback when the two sentence counts disagree |
 | `tests/test_auto_complete.py` | 8 | Executes `audio-player.js` + `study-completion.js` in Node **without a DOM**: the listen accumulator (first tick only sets the baseline, a normal 0.25 s step accumulates, a step of exactly 1.5 s still counts, forward / backward seeks are discarded, a frozen clock adds nothing) and the completion boundary (0.89 no, 0.90 yes, one wrong answer no, empty question set no, no snapshot no); plus the generated markup — `data-article-id` on every page, `data-study-auto` matching whether audio *and* questions really exist, both scripts referenced with a fingerprint, and the homepage manual toggle still present |
 | `tests/test_auto_complete_dom.py` | 13 | Drives a **generated article page** in jsdom with the real `main.js` / `progress.js` / `study-completion.js`: first visit untouched, quiz-only does not complete, playback-only does not complete, 50 % playback does not complete, full playback + all correct marks and persists, the reverse order (listen first, then answer) marks too, reopening shows the existing mark, changing an answer afterwards keeps it, the write is a union with existing records, corrupt storage is quarantined then marked, unavailable storage reports failure. Article ID and question count are read from the build, never hard-coded. Skipped automatically when jsdom is not installed |
@@ -1024,7 +1024,7 @@ requested and answered `200`; the per-article rows are collapsed to one example 
 listing stays readable as the collection grows.)*
 
 > **`python -m http.server` ignores `Range`.** A `Range: bytes=0-1023` request still comes back as
-> `200` with the whole file and no `Accept-Ranges` header, so drag-to-seek cannot be exercised
+> `200` with the whole file and no `Accept-Ranges` header, so seek-and-resume cannot be exercised
 > against the local server. GitHub Pages does honour it (see below).
 
 ### Published site
@@ -1136,11 +1136,10 @@ on this machine, so no "verified" claim is made for them:
 5. **Orphaned HTML is not cleaned up automatically.** The build never deletes files, to avoid
    touching anything that is not a build artefact. If an article is removed, delete the matching
    `src/xxxx.*.html` and `sources/xxxx.*.wav` by hand.
-6. **The icon and the sticky player are not visually verified in a browser.** The SVG/PNG assets are
-   structurally checked (dimensions, PNG signature, declaration on every page) and the icon was
-   reviewed as a rendered image, but how the favicon looks in a real tab bar at 16 px, and how the
-   sticky player behaves while scrolling on a phone, need a browser session. If the sticky
-   behaviour is unwanted, delete the `.section-article .player` rule in `assets/css/style.css`.
+6. **The icon is not visually verified in a browser.** The SVG/PNG assets are structurally checked
+   (dimensions, PNG signature, declaration on every page) and the icon was reviewed as a rendered
+   image, but how the favicon looks in a real tab bar at 16 px needs a browser session. The player's
+   non-sticky placement is pure CSS (`position: static`), so it carries no runtime risk.
 7. **The learning-progress UI is verified in a DOM, not in a browser.** Its behaviour has real
    coverage — `tests/test_progress_dom.py` drives the generated homepage in jsdom with real click
    events and a real `localStorage` — but pixels are not verified: this environment cannot launch

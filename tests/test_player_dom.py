@@ -155,6 +155,18 @@ def test_highlight_moves_back_after_rewind(observations):
     assert seek["active"] == 0
 
 
+def test_click_progress_bar_seeks(observations):
+    """点进度条中点 ⇒ 跳到时长一半（只认点击，不认拖动）。"""
+    clicked = observations["trackClick"]
+    assert clicked["time"] == pytest.approx(clicked["expected"], abs=0.01)
+
+
+def test_dragging_progress_bar_does_nothing(observations):
+    """拖动已被移除：pointerdown/move/up 走一遍，播放位置必须纹丝不动。"""
+    drag = observations["trackDragIgnored"]
+    assert drag["unchanged"] is True
+
+
 def test_only_one_sentence_is_active(observations):
     assert observations["activeCount"] == 1
 

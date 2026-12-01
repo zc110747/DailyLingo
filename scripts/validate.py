@@ -604,6 +604,18 @@ def validate(content_dir: Path, out_dir: Path, sources_dir: Path) -> int:
         re.search(r"audio\.loop\s*=", player_src) is None and "shouldLoop()" in player_src,
         "原生 loop 不触发 ended，收听完成的上报会永远发不出去",
     )
+    # 播放器位置：固定在文章起始处，不吸顶；跳转靠点句子 / 点进度条，不做实时拖动
+    player_rule = re.search(r"\.section-article \.player\s*\{([^}]*)\}", style_src)
+    report.check(
+        "播放器不吸顶（位置固定在文章起始处）",
+        player_rule is not None and "sticky" not in player_rule.group(1),
+        "播放器吸顶会遮住正文上沿；用户要求它随页面正常滚走",
+    )
+    report.check(
+        "进度条只响应点击，不监听指针拖动",
+        "pointermove" not in player_src and 'track.addEventListener("click"' in player_src,
+        "拖动被有意移除：跳转靠点句子（句首更准）与点进度条",
+    )
 
     # 文章页自动完成：两个脚本不能各写一套事件名，靠这两个断言锁住契约
     completion_js = out_dir / build.COMPLETION_JS

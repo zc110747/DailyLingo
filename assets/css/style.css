@@ -199,8 +199,7 @@ summary:focus-visible,
   margin-bottom: 8px;
 }
 
-/* 文章页左上角的「返回目录」：静态放在标题栏最上方。
-   刻意不做吸顶 —— 播放器已经 sticky 在 top:8px，两者抢同一块位置会互相遮挡。 */
+/* 文章页左上角的「返回目录」：静态放在标题栏最上方，不吸顶（播放器也不吸顶）。 */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -342,15 +341,10 @@ summary:focus-visible,
 }
 
 /* 播放器位于 Article 标题之下、正文之上：先按播放再读文字。
-   阅读长文时吸顶，进度条与倍速控件始终可用。
-   不想要吸顶效果，删除下面这条规则即可（其余布局不受影响）。 */
+   刻意**不吸顶** —— 它就在正文起始位置待着，随页面正常滚走。
+   跳转靠点击正文里的句子（句首时间点已由时间轴算好），所以不需要一个
+   始终悬在屏幕上的可拖动进度条跟读。想要吸顶就把这里改成 sticky + top。 */
 .section-article .player {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
-}
-
-.section-article .player-unavailable {
   position: static;
 }
 
@@ -418,11 +412,10 @@ summary:focus-visible,
   background: var(--surface-alt);
   border-radius: 999px;
   cursor: pointer;
-  touch-action: none;
 }
 
-/* 视觉上是很细的条，但把可点击区域上下撑到 18px，
-   细条同样容易点中/拖动；伪元素的事件目标仍是 .player-track。 */
+/* 视觉上是很细的条，但把可点击区域上下撑到 18px，细条同样容易点中；
+   伪元素的事件目标仍是 .player-track。点一下跳一段，不做拖动。 */
 .player-track::before {
   content: "";
   position: absolute;

@@ -167,6 +167,23 @@ function activeIndex(w) {
   // 高亮只应有一个
   out.activeCount = w.document.querySelectorAll('.sentence.is-active').length;
 
+  /* 进度条：只接受「点一下」，不做实时拖动。
+     jsdom 不做布局，getBoundingClientRect 全是 0，先塞一个固定矩形让比例换算可算。 */
+  const rect = { left: 100, width: 200, top: 0, right: 300, bottom: 5, height: 5 };
+  track.getBoundingClientRect = function () { return rect; };
+  track.dispatchEvent(new w.MouseEvent('click', { bubbles: true, clientX: 200 }));
+  out.trackClick = { time: audio.currentTime, expected: audio.duration * 0.5 };
+  // 指针按下 / 移动 / 抬起都不该改变位置（旧实现是拖动跳转）
+  const afterClickTime = audio.currentTime;
+  track.dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, clientX: 100 }));
+  track.dispatchEvent(new w.MouseEvent('pointermove', { bubbles: true, clientX: 290 }));
+  track.dispatchEvent(new w.MouseEvent('pointerup', { bubbles: true, clientX: 290 }));
+  out.trackDragIgnored = { time: audio.currentTime, unchanged: audio.currentTime === afterClickTime };
+
+  // 把当前句挪回第一句：下面的「语音跟随」要从确定状态出发，否则换句被判成「没换」
+  audio.currentTime = 0;
+  audio.emit('timeupdate');
+
   /* 「页面语音跟随」：上面所有时间推进都没开过开关（main.js 未加载 ⇒ 视为关闭），
      因此一次都不该滚动；把开关置为开启后才允许滚，再关掉又要停。 */
   out.scrollWhileDefault = scrollLog.length;

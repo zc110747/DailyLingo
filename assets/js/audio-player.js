@@ -2,10 +2,10 @@
    DailyLingo — 音频播放器
    使用 HTML5 Audio API 播放真实 WAV 文件；所有显示状态均与真实播放状态同步，
    不存在模拟进度条或伪造播放状态。
-   支持：播放/暂停、当前时间、总时长、实时进度、点击与拖动跳转、
+   支持：播放/暂停、当前时间、总时长、实时进度、点击进度条与点击句子跳转、
         0.75x / 1x / 1.25x 倍速、音量、加载状态、播放结束、加载失败；
-        进度条支持键盘左右键（Shift 加速）微调。
-        句子高亮：读到哪句就把哪句标粗，拖动/点按跳转后立即跟着走。
+        进度条支持键盘左右键（Shift 加速）微调（不提供拖动）。
+        句子高亮：读到哪句就把哪句标粗，点按跳转后立即跟着走。
         循环播放：播完是否回到开头由本地设置决定（默认循环，见 main.js）。
         收听进度：按 timeupdate 累计实际播过的媒体秒数，通过
         `dailylingo:listen` 事件上报（文章页据此判断「听完了没有」）。
@@ -72,7 +72,7 @@
      设计要点：
      * 状态只有「当前句」一个整数，靠 class 切换，不重建 DOM（进度条每 250 ms 触发一次）；
      * 用二分查找定位，几十句的长文也不会拖慢 timeupdate；
-     * 快进/后退/拖动都走同一条路径（renderProgress → sync），不需要额外分支。
+     * 点句子、点进度条、键盘微调都走同一条路径（renderProgress → sync），不需要额外分支。
   */
   function createSentenceTracker(root) {
     var scope = root.closest ? root.closest(".section-article") : null;
@@ -114,7 +114,8 @@
       if (!viewport) {
         return;
       }
-      // 吸顶播放器会遮住正文上沿，可视为「可见区顶部」的额外下移量
+      // 播放器不吸顶，但滚到正文深处时它可能还在视口上沿：把它的下沿当作
+      // 「可见区顶部」的额外下移量，避免目标句被压在播放器背后。
       var top = 0;
       if (root.getBoundingClientRect) {
         var player = root.getBoundingClientRect();
@@ -204,7 +205,6 @@
     var rateButtons = Array.prototype.slice.call(root.querySelectorAll("[data-rate]"));
 
     var duration = 0;
-    var seeking = false;
     var failed = false;
     // 播放前不高亮（页面一打开就有一句加粗会让人以为在播放）；
     // 一旦开始播放或用户主动跳转，高亮就接管并一直跟随。
@@ -286,7 +286,7 @@
         track.setAttribute("aria-valuenow", String(Math.round(audio.currentTime)));
         track.setAttribute("aria-valuetext", formatTime(audio.currentTime) + " / " + formatTime(duration));
       }
-      // 所有时间变化（播放 / 拖动 / 左右键 / 点句子）最终都会经过这里，
+      // 所有时间变化（播放 / 左右键 / 点进度条 / 点句子）最终都会经过这里，
       // 高亮只需挂在这一个点上，就不会出现「快进后高亮还停在旧句子」。
       if (tracker && armed) {
         tracker.sync(audio.currentTime);
@@ -375,9 +375,7 @@
 
     audio.addEventListener("timeupdate", function () {
       armed = true;
-      if (!seeking) {
-        renderProgress();
-      }
+      renderProgress();
       trackListen();
     });
 
@@ -482,38 +480,15 @@
     }
 
     if (track) {
-      track.addEventListener("pointerdown", function (event) {
+      /* 进度条只接受「点一下」：按下即跳到该位置，不做实时拖动。
+         长文的跳转主要靠点正文里的句子（句首时间轴更准，见 createSentenceTracker）。 */
+      track.addEventListener("click", function (event) {
         if (failed || !duration) {
           return;
         }
-        seeking = true;
         armed = true;
-        if (track.setPointerCapture) {
-          track.setPointerCapture(event.pointerId);
-        }
         seekToClientX(event.clientX);
-        event.preventDefault();
       });
-      track.addEventListener("pointermove", function (event) {
-        if (seeking) {
-          seekToClientX(event.clientX);
-        }
-      });
-      var endSeek = function (event) {
-        if (!seeking) {
-          return;
-        }
-        seeking = false;
-        if (track.releasePointerCapture && event.pointerId !== undefined) {
-          try {
-            track.releasePointerCapture(event.pointerId);
-          } catch (err) {
-            /* 指针已释放，忽略 */
-          }
-        }
-      };
-      track.addEventListener("pointerup", endSeek);
-      track.addEventListener("pointercancel", endSeek);
 
       track.addEventListener("keydown", function (event) {
         var step = event.shiftKey ? 10 : 5;
