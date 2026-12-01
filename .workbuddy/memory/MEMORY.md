@@ -20,7 +20,8 @@
    首组 `<details open>`；每章 summary 有**自己独立的进度条**（`data-chapter-bar/fill`），
    分母取 `data-chapter-total`（该章实际篇数），progress.js 逐章更新、互不影响。
 4. 文章页五区固定：Article / Words / Questions / Answers / Continue；Answers 默认折叠；判分数据内嵌 `#quiz-data`（与 Answers 同源）。
-5. Article 区内：`<h2>` → 播放器 → `<hr class="player-divider">` → 正文；播放器 `sticky top:8px`。
+5. Article 区内：`<h2>` → 播放器 → `<hr class="player-divider">` → 正文；播放器 **`position: static`**
+   （固定在文章起始处、随页面滚走，**不吸顶** —— 2026-12-01 用户要求去掉 sticky）。
 6. 全站相对路径，禁止 `/…` 开头；`validate.py` 断言。
 7. 构建不生成音频/不调 TTS；缺 WAV 只警告。**改了 `## Article` 必须重生成同名 WAV**（`--audio` 只补缺失）。
 8. 输入不变 ⇒ 输出字节级一致（validate 重建到临时目录比对）。
@@ -32,6 +33,8 @@
 11. **CSS/JS URL 必带 `?v=<sha256 前 8 位>`**（`build.asset_url`）。Pages 回 `max-age=600`：改 `assets/`
     不重建 ⇒ 手机最长 10 分钟吃旧文件。**改 assets 后必须重跑构建**；改行尾也会让全站指纹变（按磁盘字节算）。
 12. 播放器控件刻意做减法：无 ±5 s；倍速只 0.75/1/1.25；进度条 5 px，命中区靠 `.player-track::before` 撑到 ±9 px。
+   **进度条只点不拖**（`click` 单次跳转，无 pointermove/无 touch-action:none）；跳转主路径是
+   **点正文里的句子**（句首时间轴更准，选中文字时不触发）。
    播完默认**循环**（设置里可关），一个设置键只管一件事，别塞进播放器 UI。
 13. `flex-basis` 不写 px（翻成 column 就是高度）；`.nav-link` 用 `flex: 1 1 0; min-width: 200px`。
 14. 图标是静态资产（`favicon.svg` + `-32`/`-180.png`），各页由 `build._render_icons(prefix)` 声明。
@@ -104,7 +107,7 @@ WAV 由 **EnglishAudio**（Piper+ONNX，离线）生成，**工具在 PATH，不
 
 ## 已验证（2026-12-01，150 篇）
 `build.py` **150 篇 / 6 Chapter（0001–0150 六章各满 25 篇）/ 0 警告**；
-`validate.py` **PASS 7098**；`pytest -q` **866 passed**（test_timeline 323 例，content_links 302 例）；
+`validate.py` **PASS 7100**；`pytest -q` **868 passed**（test_timeline 323 例，content_links 302 例，player_dom 15 例）；
 151 个 HTML + 150 WAV + md 450 条链接（HTML 链接 2106 条 0 坏），本地 HTTP **310 条路径全 200**；
 全量重建冷 13.73 s / 时间轴缓存命中 0.98 s；`watch.py --once` 14329 ms。
 ⚠️ 含 5 条新时间轴时构建要 21.6 s，README 里写的是「缓存命中 ≈1.0 s / 首次 ≈14 s」。
